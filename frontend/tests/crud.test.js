@@ -3,6 +3,7 @@ import { ApiClient } from '../js/api.js';
 import { AuthService } from '../js/auth.js';
 import { ContactsService } from '../js/contacts.js';
 import { ChatService } from '../js/chat.js';
+import { FcmService } from '../js/fcm.js';
 
 describe('1. Form Validation Unit Tests (FR-13, FR-14)', () => {
     describe('Name Validation (FR-14: No numbers allowed)', () => {
@@ -223,8 +224,46 @@ describe('3. Contact List Rendering & XSS Protection (FR-16, FR-24)', () => {
 
         const imgEl = bubbleWrap.querySelector('img.message-img');
         expect(imgEl.getAttribute('data-src')).toContain('/uploads/messages/photo.png');
+        expect(imgEl.getAttribute('src')).toContain('data:image/svg+xml');
 
         const statusEl = bubbleWrap.querySelector('.message-status');
         expect(statusEl.textContent).toBe('✓✓');
+    });
+
+    it('should format chat date labels cleanly for today and past dates', () => {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} 10:00:00`;
+
+        expect(ChatService.formatDateLabel(todayStr)).toBe('Hari Ini');
+        expect(ChatService.formatDateLabel('2026-01-15 08:30:00')).toContain('2026');
+    });
+
+    it('should invoke onClick handler with sender data when notification is clicked', () => {
+        const closeMock = vi.fn();
+        class MockNotification {
+            static permission = 'granted';
+            constructor(title, opts) {
+                this.title = title;
+                this.opts = opts;
+                this.close = closeMock;
+                this.onclick = null;
+            }
+        }
+        global.Notification = MockNotification;
+        window.focus = vi.fn();
+
+        const onClick = vi.fn();
+        const payload = { partnerId: 'USER_SENDER_1', displayName: 'Budi' };
+        const notif = FcmService.showLocalNotification(
+            'Pesan baru dari Budi',
+            { body: 'Halo!', data: payload },
+            onClick
+        );
+
+        expect(notif).not.toBeNull();
+        notif.onclick({ preventDefault: vi.fn() });
+        expect(closeMock).toHaveBeenCalledTimes(1);
+        expect(onClick).toHaveBeenCalledWith(payload);
     });
 });
