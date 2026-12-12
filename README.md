@@ -65,7 +65,7 @@
 ## 📁 Struktur Repositori
 
 ```
-chat-app/
+chatku/
 ├── backend/
 │   ├── bootstrap/
 │   │   ├── index.php          # PSR-4 autoloader, exception handler, CORS
@@ -138,7 +138,7 @@ chat-app/
 ### 1. Kloning Repositori
 ```bash
 git clone <url-repo-anda>
-cd chat-app
+cd chatku
 ```
 
 ### 2. Konfigurasi Database (MariaDB)
@@ -181,9 +181,13 @@ Uji koneksi backend di browser atau API client:
 - Hasil yang benar: `{"success":true,"message":"API is running","data":{"ok":true,"database":true}}`
 
 ### 5. Menjalankan Frontend
-Aplikasi frontend dapat dibuka langsung di browser:
-- Akses melalui web server atau buka `frontend/index.html` via ekstensi Live Server (port 5500) atau disajikan langsung via HTTP.
-- Untuk menguji fitur PWA installable, buka aplikasi melalui URL `http://localhost:8000` (jika frontend dipindahkan ke root server) atau gunakan browser Chrome/Firefox lokal.
+Jalankan frontend menggunakan web server lokal dengan `frontend/` sebagai root directory:
+```bash
+php -S localhost:3000 -t frontend
+```
+*(Atau buka folder `frontend/` menggunakan ekstensi VS Code Live Server di port 5500).*
+- Buka `http://localhost:3000` di Google Chrome atau Mozilla Firefox versi terbaru.
+- Karena `manifest.json` dan `sw.js` berada di root `frontend/`, fitur **PWA Installable** dan **Service Worker** akan langsung aktif pada `http://localhost:3000`.
 
 ---
 
@@ -239,7 +243,7 @@ Hasil pengukuran waktu min, max, rata-rata, dan standar deviasi akan dicatat oto
 
 ## 📚 Dokumentasi Arsitektur & Transparansi AI
 
-- 📘 [**docs/ARCHITECTURE.md**](file:///e:/Downloads/chat/docs/ARCHITECTURE.md): Dokumentasi Keputusan Arsitektur (ADR), arsitektur client-server, kesulitan teknis, alasan pemilihan ULID, Eager Loading tanpa JOIN, dan alternatif yang dipertimbangkan.
-- 🤖 [**docs/AI_REPORT.md**](file:///e:/Downloads/chat/docs/AI_REPORT.md): Laporan transparansi penggunaan Generative AI, persentase keterlibatan per modul (~61.8%), daftar prompt kunci, serta evaluasi kritis dan perbaikan celah keamanan kode AI.
-- ⏱️ [**docs/WORKLOG.md**](file:///e:/Downloads/chat/docs/WORKLOG.md): Catatan pengerjaan harian dan estimasi durasi waktu.
-- 📊 [**docs/BENCHMARK_REPORT.md**](file:///e:/Downloads/chat/docs/BENCHMARK_REPORT.md): Laporan statistik benchmark Eager Loading vs SQL JOIN pada 10.000+ pesan.
+- 📘 [**docs/ARCHITECTURE.md**](docs/ARCHITECTURE.md): Dokumentasi Keputusan Arsitektur (ADR), arsitektur client-server, kesulitan teknis, alasan pemilihan ULID, Eager Loading tanpa JOIN, dan alternatif yang dipertimbangkan.
+- 🤖 [**docs/AI_REPORT.md**](docs/AI_REPORT.md): Laporan transparansi penggunaan Generative AI, persentase keterlibatan per modul (~61.8%), daftar prompt kunci, serta evaluasi kritis dan perbaikan celah keamanan kode AI.
+- ⏱️ [**docs/WORKLOG.md**](docs/WORKLOG.md): Catatan pengerjaan harian dan estimasi durasi waktu.
+- 📊 [**docs/BENCHMARK_REPORT.md**](docs/BENCHMARK_REPORT.md): Laporan statistik benchmark Eager Loading vs SQL JOIN pada 10.000+ pesan.
