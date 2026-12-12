@@ -164,34 +164,6 @@ class ContactController
         if ($phone !== null && $phone !== '' && $phone !== $existing['user_phone']) {
             if (!Validator::validatePhone($phone)) {
                 $errors['phone'] = 'Invalid phone number format';
-            } else {
-                $targetUser = User::findByPhone($phone);
-                if (!$targetUser) {
-                    responseJson(
-                        statusCode: 404,
-                        message: "User with phone number '{$phone}' is not registered",
-                        errors: ['phone' => 'Unregistered user phone number']
-                    );
-                }
-
-                if ($targetUser['id'] === $currentUser['id']) {
-                    responseJson(
-                        statusCode: 422,
-                        message: 'You cannot set your own phone number as a contact',
-                        errors: ['phone' => 'Self contact not allowed']
-                    );
-                }
-
-                $dup = Contact::findByOwnerAndContactUser($currentUser['id'], $targetUser['id']);
-                if ($dup && (int) $dup['id'] !== $contactId) {
-                    responseJson(
-                        statusCode: 409,
-                        message: 'Another contact with this phone number already exists',
-                        errors: ['phone' => 'Duplicate contact']
-                    );
-                }
-
-                $newContactUserId = $targetUser['id'];
             }
         }
 
@@ -201,6 +173,36 @@ class ContactController
                 message: 'Validation failed',
                 errors: $errors
             );
+        }
+
+        if ($phone !== null && $phone !== '' && $phone !== $existing['user_phone']) {
+            $targetUser = User::findByPhone($phone);
+            if (!$targetUser) {
+                responseJson(
+                    statusCode: 404,
+                    message: "User with phone number '{$phone}' is not registered",
+                    errors: ['phone' => 'Unregistered user phone number']
+                );
+            }
+
+            if ($targetUser['id'] === $currentUser['id']) {
+                responseJson(
+                    statusCode: 422,
+                    message: 'You cannot set your own phone number as a contact',
+                    errors: ['phone' => 'Self contact not allowed']
+                );
+            }
+
+            $dup = Contact::findByOwnerAndContactUser($currentUser['id'], $targetUser['id']);
+            if ($dup && (int) $dup['id'] !== $contactId) {
+                responseJson(
+                    statusCode: 409,
+                    message: 'Another contact with this phone number already exists',
+                    errors: ['phone' => 'Duplicate contact']
+                );
+            }
+
+            $newContactUserId = $targetUser['id'];
         }
 
         Contact::update($contactId, $currentUser['id'], $aliasName, $newContactUserId);
