@@ -4,7 +4,7 @@
  */
 
 import { ApiClient, resolveImageUrl } from './api.js';
-import { observeLazyImages } from './lazy.js';
+import { buildAvatarPlaceholderSvg, getAvatarColor } from './chat.js';
 
 export class ContactsService {
     static async getContacts() {
@@ -49,11 +49,16 @@ export class ContactsService {
             img.alt = contact.alias_name;
             const fullAvatar = resolveImageUrl(contact.photo_path);
             img.setAttribute('data-src', fullAvatar);
-            img.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="40" height="40"%3E%3Crect width="100%25" height="100%25" fill="%23e2e8f0"/%3E%3C/svg%3E';
+            img.src = buildAvatarPlaceholderSvg(contact.alias_name, 46);
+            img.onerror = () => {
+                img.onerror = null;
+                img.src = buildAvatarPlaceholderSvg(contact.alias_name, 46);
+            };
             avatarBox.appendChild(img);
         } else {
             const placeholder = document.createElement('div');
             placeholder.className = 'avatar-placeholder';
+            placeholder.style.background = getAvatarColor(contact.alias_name);
             placeholder.textContent = (contact.alias_name || 'U').charAt(0).toUpperCase();
             avatarBox.appendChild(placeholder);
         }
@@ -80,6 +85,7 @@ export class ContactsService {
 
         const chatBtn = document.createElement('button');
         chatBtn.className = 'btn-icon';
+        chatBtn.type = 'button';
         chatBtn.title = 'Kirim Pesan';
         chatBtn.textContent = '💬';
         chatBtn.onclick = (e) => {
@@ -89,6 +95,7 @@ export class ContactsService {
 
         const editBtn = document.createElement('button');
         editBtn.className = 'btn-icon';
+        editBtn.type = 'button';
         editBtn.title = 'Edit Kontak';
         editBtn.textContent = '✏️';
         editBtn.onclick = (e) => {
@@ -98,6 +105,7 @@ export class ContactsService {
 
         const deleteBtn = document.createElement('button');
         deleteBtn.className = 'btn-icon text-danger';
+        deleteBtn.type = 'button';
         deleteBtn.title = 'Hapus Kontak';
         deleteBtn.textContent = '🗑️';
         deleteBtn.onclick = (e) => {

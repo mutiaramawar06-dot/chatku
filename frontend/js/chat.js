@@ -4,7 +4,27 @@
  */
 
 import { ApiClient, resolveImageUrl } from './api.js';
-import { observeLazyImages } from './lazy.js';
+
+const AVATAR_PALETTE = [
+    '#4f46e5', '#0891b2', '#059669', '#d97706', '#e11d48', '#7c3aed', '#2563eb',
+];
+
+export function getAvatarColor(name = '') {
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) {
+        hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    return AVATAR_PALETTE[Math.abs(hash) % AVATAR_PALETTE.length];
+}
+
+export function buildAvatarPlaceholderSvg(name = 'U', size = 44) {
+    const letter = encodeURIComponent((name || 'U').trim().charAt(0).toUpperCase() || 'U');
+    const color = encodeURIComponent(getAvatarColor(name));
+    return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}'%3E%3Ccircle cx='${size / 2}' cy='${size / 2}' r='${size / 2}' fill='${color}'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700' font-size='${Math.round(size * 0.42)}'%3E${letter}%3C/text%3E%3C/svg%3E`;
+}
+
+const IMAGE_PLACEHOLDER_SVG =
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='160'%3E%3Crect width='100%25' height='100%25' fill='%23cbd5e1' fill-opacity='0.35'/%3E%3C/svg%3E";
 
 export class ChatService {
     static pollingInterval = null;
@@ -53,7 +73,7 @@ export class ChatService {
                     const history = await this.getMessageHistory(this.activePartnerId);
                     onActiveChatUpdate(history);
                 }
-            } catch (err) {
+            } catch {
                 // Ignore transient polling drops
             }
         }, intervalMs);
@@ -79,7 +99,8 @@ export class ChatService {
      */
     static createConversationElement(conv, isActive, onSelect) {
         const item = document.createElement('div');
-        item.className = `conv-item ${isActive ? 'active' : ''}`;
+        const hasUnread = Number(conv.unread_count) > 0;
+        item.className = `conv-item${isActive ? ' active' : ''}${hasUnread ? ' has-unread' : ''}`;
         item.dataset.userId = conv.user_id;
         item.onclick = () => onSelect && onSelect(conv);
 
@@ -93,11 +114,16 @@ export class ChatService {
             img.alt = conv.display_name;
             const avatarUrl = resolveImageUrl(conv.photo_path);
             img.setAttribute('data-src', avatarUrl);
-            img.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="44" height="44"%3E%3Crect width="100%25" height="100%25" fill="%23e2e8f0"/%3E%3C/svg%3E';
+            img.src = buildAvatarPlaceholderSvg(conv.display_name, 46);
+            img.onerror = () => {
+                img.onerror = null;
+                img.src = buildAvatarPlaceholderSvg(conv.display_name, 46);
+            };
             avatarBox.appendChild(img);
         } else {
             const placeholder = document.createElement('div');
             placeholder.className = 'avatar-placeholder';
+            placeholder.style.background = getAvatarColor(conv.display_name);
             placeholder.textContent = (conv.display_name || 'U').charAt(0).toUpperCase();
             avatarBox.appendChild(placeholder);
         }
@@ -127,7 +153,7 @@ export class ChatService {
         snippetEl.className = 'conv-snippet';
         if (conv.last_message) {
             const prefix = conv.last_message.is_outgoing ? 'Anda: ' : '';
-            const content = conv.last_message.body || (conv.last_message.image_path ? '📷 [Foto]' : '');
+            const content = conv.last_message.body || (conv.last_message.image_path ? '📷 Foto' : '');
             snippetEl.textContent = prefix + content;
         } else {
             snippetEl.textContent = 'Mulai percakapan...';
@@ -135,10 +161,10 @@ export class ChatService {
 
         bottomRow.appendChild(snippetEl);
 
-        if (conv.unread_count > 0) {
+        if (hasUnread) {
             const badge = document.createElement('span');
             badge.className = 'unread-badge';
-            badge.textContent = conv.unread_count > 99 ? '99+' : conv.unread_count;
+            badge.textContent = conv.unread_count > 99 ? '99+' : String(conv.unread_count);
             bottomRow.appendChild(badge);
         }
 
@@ -154,7 +180,7 @@ export class ChatService {
     /**
      * Renders a message bubble DOM node safely with textContent (FR-16) and lazy-loaded image (FR-24).
      */
-    static createMessageBubble(msg, currentUserId) {
+    static createMessageBubble(msg, currentUserId, onImageClick = null) {
         const isOutgoing = msg.sender_id === currentUserId;
         const bubbleWrap = document.createElement('div');
         bubbleWrap.className = `message-wrap ${isOutgoing ? 'outgoing' : 'incoming'}`;
@@ -163,7 +189,7 @@ export class ChatService {
         const bubble = document.createElement('div');
         bubble.className = `message-bubble ${isOutgoing ? 'bubble-out' : 'bubble-in'}`;
 
-        // Attached image if any
+        // Attached image if any (truly lazy-loaded via IntersectionObserver data-src)
         if (msg.image_path) {
             const imgBox = document.createElement('div');
             imgBox.className = 'message-image-box';
@@ -172,9 +198,16 @@ export class ChatService {
             const img = document.createElement('img');
             img.className = 'message-img';
             img.alt = 'Lampiran Gambar';
+            img.loading = 'lazy';
             img.setAttribute('data-src', fullImageUrl);
-            img.src = fullImageUrl;
-            img.onclick = () => window.open(fullImageUrl, '_blank');
+            img.src = IMAGE_PLACEHOLDER_SVG;
+            img.onclick = () => {
+                if (typeof onImageClick === 'function') {
+                    onImageClick(fullImageUrl);
+                } else {
+                    window.open(fullImageUrl, '_blank');
+                }
+            };
 
             imgBox.appendChild(img);
             bubble.appendChild(imgBox);
@@ -194,7 +227,7 @@ export class ChatService {
 
         const timeSpan = document.createElement('span');
         timeSpan.className = 'message-time';
-        timeSpan.textContent = this.formatTime(msg.created_at);
+        timeSpan.textContent = this.formatTime(msg.created_at, true);
         metaBox.appendChild(timeSpan);
 
         if (isOutgoing) {
@@ -210,7 +243,31 @@ export class ChatService {
         return bubbleWrap;
     }
 
-    static formatTime(dateStr) {
+    static formatDateLabel(dateStr) {
+        if (!dateStr) return '';
+        try {
+            const d = new Date(dateStr.replace(' ', 'T'));
+            if (isNaN(d.getTime())) return '';
+
+            const now = new Date();
+            const todayKey = now.toDateString();
+            const yesterday = new Date(now);
+            yesterday.setDate(now.getDate() - 1);
+
+            if (d.toDateString() === todayKey) return 'Hari Ini';
+            if (d.toDateString() === yesterday.toDateString()) return 'Kemarin';
+
+            return d.toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+            });
+        } catch {
+            return '';
+        }
+    }
+
+    static formatTime(dateStr, timeOnly = false) {
         if (!dateStr) return '';
         try {
             const d = new Date(dateStr.replace(' ', 'T'));
@@ -222,7 +279,7 @@ export class ChatService {
             const mins = String(d.getMinutes()).padStart(2, '0');
             const timeStr = `${hours}:${mins}`;
 
-            if (isToday) return timeStr;
+            if (timeOnly || isToday) return timeStr;
 
             const day = String(d.getDate()).padStart(2, '0');
             const month = String(d.getMonth() + 1).padStart(2, '0');

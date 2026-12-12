@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#4f46e5">
     <meta name="description" content="Aplikasi Pengirim Pesan Sederhana Berbasis Platform (CPK 2, 3, 4, 5, 6)">
-    <title>Aplikasi Pesan Sederhana</title>
-    
+    <title>SimpleChat — Aplikasi Pesan Sederhana</title>
+
     <!-- PWA Manifest -->
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
 
     <!-- Pure Native Modern CSS -->
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=3.0">
 </head>
 <body>
     <div id="app-root">
@@ -22,16 +22,25 @@
         <!-- ================= AUTHENTICATION SCREEN ================= -->
         <section id="auth-screen" class="auth-wrapper">
             <div class="auth-card">
+                <div class="auth-top-actions">
+                    <button id="auth-theme-toggle" class="btn-icon-round" type="button" title="Ubah Tema Terang/Gelap" aria-label="Ubah Tema">
+                        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                        <svg class="icon-moon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    </button>
+                </div>
+
                 <div class="auth-brand">
-                    <div class="brand-logo">💬</div>
-                    <h1 class="brand-title">Simple Chat</h1>
-                    <p class="brand-subtitle">Praktikum Pemrograman Berbasis Platform</p>
+                    <div class="brand-logo" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    </div>
+                    <h1 class="brand-title">SimpleChat</h1>
+                    <p class="brand-subtitle">Pesan cepat, aman, dan ringan berbasis platform</p>
                 </div>
 
                 <!-- Auth Navigation Tabs -->
-                <div class="tab-buttons">
-                    <button id="tab-login-btn" class="tab-btn active" type="button">Masuk (Login)</button>
-                    <button id="tab-register-btn" class="tab-btn" type="button">Daftar Akun</button>
+                <div class="tab-buttons" role="tablist">
+                    <button id="tab-login-btn" class="tab-btn active" type="button" role="tab" aria-selected="true">Masuk</button>
+                    <button id="tab-register-btn" class="tab-btn" type="button" role="tab" aria-selected="false">Daftar Akun</button>
                 </div>
 
                 <div id="auth-alert" class="alert hidden" role="alert"></div>
@@ -46,7 +55,12 @@
 
                     <div class="form-group">
                         <label for="login-password">Password</label>
-                        <input type="password" id="login-password" name="password" placeholder="Masukkan password" required autocomplete="current-password">
+                        <div class="input-with-action">
+                            <input type="password" id="login-password" name="password" placeholder="Masukkan password" required autocomplete="current-password">
+                            <button type="button" class="btn-toggle-pwd" data-target="login-password" title="Tampilkan/Sembunyikan Password" aria-label="Toggle Password">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
                     </div>
 
                     <button type="submit" class="btn btn-primary btn-block">Masuk ke Aplikasi</button>
@@ -68,12 +82,23 @@
 
                     <div class="form-group">
                         <label for="reg-password">Password</label>
-                        <input type="password" id="reg-password" name="password" placeholder="Minimal 6 karakter" required autocomplete="new-password">
+                        <div class="input-with-action">
+                            <input type="password" id="reg-password" name="password" placeholder="Minimal 6 karakter" required autocomplete="new-password">
+                            <button type="button" class="btn-toggle-pwd" data-target="reg-password" title="Tampilkan/Sembunyikan Password" aria-label="Toggle Password">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
                     </div>
 
                     <div class="form-group">
                         <label for="reg-photo">Foto Profil (Opsional)</label>
-                        <input type="file" id="reg-photo" name="photo" accept="image/jpeg,image/png,image/webp">
+                        <div class="file-upload-box">
+                            <input type="file" id="reg-photo" name="photo" accept="image/jpeg,image/png,image/webp" class="file-input-styled">
+                            <div id="reg-photo-preview-wrap" class="reg-photo-preview hidden">
+                                <img id="reg-photo-preview" alt="Pratinjau Foto Profil" src="">
+                                <span id="reg-photo-name"></span>
+                            </div>
+                        </div>
                         <span class="field-hint">Format JPG/PNG/WEBP, maksimal 2 MB</span>
                     </div>
 
@@ -88,23 +113,43 @@
             <aside class="sidebar">
                 <header class="sidebar-header">
                     <div class="sidebar-brand">
-                        <span class="brand-icon">💬</span>
-                        <h2 class="brand-text">Simple Chat</h2>
-                        <button id="tab-account-badge" class="badge-tab-account" type="button" title="Ganti akun untuk tab browser ini">
-                            👤 Akun Baru (Tab Ini)
+                        <div class="brand-left">
+                            <span class="brand-badge-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            </span>
+                            <h2 class="brand-text">SimpleChat</h2>
+                        </div>
+                        <div class="header-actions">
+                            <button id="theme-toggle-btn" class="btn-icon-round" type="button" title="Ubah Tema Terang/Gelap" aria-label="Ubah Tema">
+                                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                                <svg class="icon-moon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Current Active User Bar for Multi-Tab Clarity -->
+                    <div class="user-active-bar" id="user-active-bar">
+                        <div class="user-active-info">
+                            <span class="user-status-dot"></span>
+                            <span class="user-active-label" id="user-active-label">Akun: Memuat...</span>
+                        </div>
+                        <button id="switch-account-header-btn" class="btn-switch-account-sm" type="button" title="Ganti akun khusus di tab browser ini">
+                            Ganti Akun
                         </button>
                     </div>
-                    <nav class="sidebar-nav">
-                        <button id="nav-chats-btn" class="nav-tab-btn active" title="Percakapan">
-                            <span>💬</span>
+
+                    <nav class="sidebar-nav" aria-label="Menu utama">
+                        <button id="nav-chats-btn" class="nav-tab-btn active" type="button" title="Percakapan">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
                             <span class="nav-label">Chat</span>
+                            <span id="total-unread-badge" class="nav-unread-badge hidden">0</span>
                         </button>
-                        <button id="nav-contacts-btn" class="nav-tab-btn" title="Kontak">
-                            <span>👥</span>
+                        <button id="nav-contacts-btn" class="nav-tab-btn" type="button" title="Kontak">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                             <span class="nav-label">Kontak</span>
                         </button>
-                        <button id="nav-profile-btn" class="nav-tab-btn" title="Profil">
-                            <span>⚙️</span>
+                        <button id="nav-profile-btn" class="nav-tab-btn" type="button" title="Profil">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
                             <span class="nav-label">Profil</span>
                         </button>
                     </nav>
@@ -113,8 +158,11 @@
                 <div class="sidebar-content">
                     <!-- Panel Percakapan (FR-10, FR-23 Eager Loading) -->
                     <div id="panel-chats" class="sidebar-panel">
-                        <div class="panel-header">
-                            <h3>Percakapan</h3>
+                        <div class="panel-search-wrap">
+                            <div class="search-input-box">
+                                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                                <input type="search" id="chat-search-input" placeholder="Cari percakapan atau nomor..." autocomplete="off">
+                            </div>
                         </div>
                         <div id="conversations-list" class="list-container" role="list">
                             <!-- Populated dynamically via chat.js -->
@@ -125,7 +173,13 @@
                     <div id="panel-contacts" class="sidebar-panel hidden">
                         <div class="panel-header flex-between">
                             <h3>Daftar Kontak</h3>
-                            <button id="open-add-contact-btn" class="btn btn-sm btn-primary" type="button">+ Tambah</button>
+                            <button id="open-add-contact-btn" class="btn btn-sm btn-primary" type="button">+ Tambah Kontak</button>
+                        </div>
+                        <div class="panel-search-wrap">
+                            <div class="search-input-box">
+                                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                                <input type="search" id="contact-search-input" placeholder="Cari nama atau nomor HP..." autocomplete="off">
+                            </div>
                         </div>
                         <div id="contacts-list" class="list-container" role="list">
                             <!-- Populated dynamically via contacts.js -->
@@ -143,20 +197,23 @@
                             </div>
                             <h3 id="profile-name" class="profile-name"></h3>
                             <p id="profile-phone" class="profile-phone"></p>
-                            <p class="profile-meta">ID Pengguna: <span id="profile-id" class="code-badge"></span></p>
+                            <div class="profile-meta">
+                                <span class="meta-label">ID Unik (ULID)</span>
+                                <span id="profile-id" class="code-badge"></span>
+                            </div>
 
                             <div class="profile-actions">
                                 <button id="switch-tab-btn" class="btn btn-secondary btn-block" type="button">
-                                    🔄 Login Akun Lain (Tab Ini Saja)
+                                    Ganti Akun (Tab Ini Saja)
                                 </button>
                                 <button id="enable-notification-btn" class="btn btn-secondary btn-block" type="button">
-                                    🔔 Aktifkan Notifikasi Remote
+                                    Aktifkan Notifikasi Remote (FCM)
                                 </button>
                                 <button id="logout-btn" class="btn btn-outline btn-block" type="button">
-                                    🚪 Logout
+                                    Keluar (Logout)
                                 </button>
                                 <button id="delete-account-btn" class="btn btn-danger btn-block" type="button">
-                                    🗑️ Hapus Akun Permanen
+                                    Hapus Akun Permanen
                                 </button>
                             </div>
                         </div>
@@ -168,16 +225,21 @@
             <section id="chat-area" class="chat-area">
                 <!-- Empty Placeholder -->
                 <div id="empty-chat-placeholder" class="empty-chat-state">
-                    <div class="empty-icon">✉️</div>
-                    <h2>Mulai Kirim Pesan</h2>
-                    <p>Pilih salah satu percakapan di sebelah kiri atau hubungi kontak Anda untuk memulai obrolan baru.</p>
+                    <div class="empty-illustration" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h8"/><path d="M8 14h5"/></svg>
+                    </div>
+                    <h2>Mulai Obrolan Anda</h2>
+                    <p>Pilih percakapan di panel sebelah kiri atau tambahkan kontak teman untuk mulai mengirim pesan dan foto secara real-time.</p>
+                    <button id="empty-goto-contacts-btn" class="btn btn-primary" type="button">Buka Daftar Kontak</button>
                 </div>
 
                 <!-- Active Chat View -->
                 <div id="active-chat-view" class="active-chat-container hidden">
                     <!-- Chat Header -->
                     <header class="chat-header">
-                        <button id="chat-back-btn" class="btn-icon mobile-only" title="Kembali">←</button>
+                        <button id="chat-back-btn" class="btn-icon-round mobile-only" type="button" title="Kembali" aria-label="Kembali ke daftar chat">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                        </button>
                         <div class="chat-partner-avatar-wrap">
                             <img id="chat-partner-avatar" class="partner-avatar" alt="Partner Avatar" src="">
                         </div>
@@ -198,7 +260,7 @@
                             <img id="image-preview-img" alt="Pratinjau Gambar" src="">
                             <div class="image-preview-text">
                                 <span id="image-preview-name" class="preview-filename"></span>
-                                <span class="preview-hint">Gambar siap dikirim ke lawan bicara. Klik tombol Kirim ➤</span>
+                                <span id="image-preview-size" class="preview-hint">Gambar siap dikirim</span>
                             </div>
                         </div>
                         <button id="remove-image-btn" class="btn-remove-preview" title="Hapus Gambar" type="button">✕ Batal</button>
@@ -206,13 +268,15 @@
 
                     <!-- Chat Input Form -->
                     <form id="chat-form" class="chat-input-bar">
-                        <label for="image-input" class="btn-attach" title="Pilih foto untuk dikirim ke chat">
-                            📷 <span class="attach-label">Kirim Foto</span>
-                            <input type="file" id="image-input" accept="image/jpeg,image/png,image/webp,image/gif" class="visually-hidden">
+                        <label for="image-input" class="btn-attach" title="Lampirkan foto (JPG, PNG, WEBP maks 2MB)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                            <span class="attach-label">Foto</span>
+                            <input type="file" id="image-input" accept="image/jpeg,image/png,image/webp" class="visually-hidden">
                         </label>
-                        <input type="text" id="message-input" placeholder="Ketik pesan atau lampirkan foto..." autocomplete="off">
-                        <button type="submit" class="btn btn-primary btn-send" title="Kirim Pesan/Foto">
-                            <span>Kirim</span> ➤
+                        <input type="text" id="message-input" placeholder="Tulis pesan..." autocomplete="off">
+                        <button id="send-message-btn" type="submit" class="btn btn-primary btn-send" title="Kirim Pesan">
+                            <span class="send-text">Kirim</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
                         </button>
                     </form>
                 </div>
@@ -220,11 +284,11 @@
         </main>
 
         <!-- ================= CONTACT MODAL ================= -->
-        <div id="contact-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+        <div id="contact-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title">
             <div class="modal-box">
                 <div class="modal-header">
                     <h3 id="contact-modal-title">Tambah Kontak</h3>
-                    <button id="close-contact-modal-btn" class="btn-close" type="button">✕</button>
+                    <button id="close-contact-modal-btn" class="btn-close" type="button" aria-label="Tutup">✕</button>
                 </div>
                 <div id="contact-modal-alert" class="alert hidden"></div>
                 <form id="contact-form">
@@ -232,22 +296,34 @@
                     <div class="form-group">
                         <label for="contact-modal-phone">Nomor HP Pengguna</label>
                         <input type="tel" id="contact-modal-phone" placeholder="Contoh: 081234567890" required>
-                        <span class="field-hint">Nomor wajib terdaftar di sistem Simple Chat</span>
+                        <span class="field-hint">Nomor wajib terdaftar di sistem SimpleChat</span>
                     </div>
                     <div class="form-group">
-                        <label for="contact-modal-alias">Nama Alias (Opsional)</label>
+                        <label for="contact-modal-alias">Nama Alias (Opsional saat tambah)</label>
                         <input type="text" id="contact-modal-alias" placeholder="Contoh: Teman Sekelas (tanpa angka)">
-                        <span class="field-hint">Nama panggilan lokal, tidak boleh ada angka</span>
+                        <span class="field-hint">Nama panggilan lokal, tidak boleh memuat angka</span>
                     </div>
                     <div class="modal-footer">
+                        <button type="button" id="cancel-contact-modal-btn" class="btn btn-outline">Batal</button>
                         <button type="submit" class="btn btn-primary">Simpan Kontak</button>
                     </div>
                 </form>
             </div>
         </div>
+
+        <!-- ================= IMAGE LIGHTBOX MODAL ================= -->
+        <div id="image-lightbox" class="modal-overlay lightbox-overlay hidden" role="dialog" aria-modal="true" aria-label="Pratinjau Gambar">
+            <div class="lightbox-content">
+                <button id="close-lightbox-btn" class="lightbox-close" type="button" aria-label="Tutup Pratinjau">✕</button>
+                <img id="lightbox-img" src="" alt="Gambar Penuh">
+                <div class="lightbox-actions">
+                    <a id="lightbox-open-new" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary">Buka di Tab Baru ↗</a>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Native ES Modules -->
-    <script type="module" src="js/app.js"></script>
+    <script type="module" src="js/app.js?v=3.0"></script>
 </body>
 </html>
