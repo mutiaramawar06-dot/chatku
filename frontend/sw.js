@@ -1,27 +1,28 @@
 /**
  * Service Worker for Simple Chat PWA (FR-28, FR-29)
- * Supports offline asset caching and background push notification delivery.
+ * Supports offline asset caching, network-first live updates, and push notifications.
  */
 
-const CACHE_NAME = 'simple-chat-v1';
+const CACHE_NAME = 'simple-chat-v6';
 const STATIC_ASSETS = [
-    '/',
-    '/index.html',
-    '/css/style.css',
-    '/js/app.js',
-    '/js/api.js',
-    '/js/auth.js',
-    '/js/contacts.js',
-    '/js/chat.js',
-    '/js/lazy.js',
-    '/js/fcm.js',
-    '/manifest.json',
-    '/icons/icon-192.png',
-    '/icons/icon-512.png',
+    './',
+    './index.html',
+    './css/style.css',
+    './js/app.js',
+    './js/api.js',
+    './js/auth.js',
+    './js/contacts.js',
+    './js/chat.js',
+    './js/lazy.js',
+    './js/fcm.js',
+    './manifest.json',
+    './icons/icon-192.png',
+    './icons/icon-512.png',
 ];
 
-// Install Event
+// Install Event: Cache and activate immediately
 self.addEventListener('install', (event) => {
+    self.skipWaiting();
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
             return cache.addAll(STATIC_ASSETS).catch((err) => {
@@ -29,30 +30,62 @@ self.addEventListener('install', (event) => {
             });
         })
     );
-    self.skipWaiting();
 });
 
-// Activate Event: clean old caches
+// Activate Event: Delete old caches completely
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((keys) => {
             return Promise.all(
-                keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+                keys.map((key) => {
+                    if (key !== CACHE_NAME) {
+                        console.log('Removing old cache:', key);
+                        return caches.delete(key);
+                    }
+                })
             );
-        })
+        }).then(() => self.clients.claim())
     );
-    self.clients.claim();
 });
 
-// Fetch Event: Cache first for static assets, Network only for /api/
+// Fetch Event: Network-First for HTML/JS/CSS to prevent stale code issues during dev/testing
 self.addEventListener('fetch', (event) => {
     const url = new URL(event.request.url);
 
-    // Bypass API requests to always go to network
-    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/uploads/')) {
+    // Bypass cross-origin, API, and uploaded media requests to always go straight to network
+    if (
+        url.origin !== self.location.origin ||
+        url.pathname.startsWith('/api/') ||
+        url.pathname.startsWith('/uploads/')
+    ) {
         return;
     }
 
+    // Network-First for HTML, JS, CSS, manifest
+    if (
+        event.request.mode === 'navigate' ||
+        url.pathname.endsWith('.html') ||
+        url.pathname.endsWith('.js') ||
+        url.pathname.endsWith('.css') ||
+        url.pathname.endsWith('.json')
+    ) {
+        event.respondWith(
+            fetch(event.request)
+                .then((networkResponse) => {
+                    if (networkResponse && networkResponse.status === 200) {
+                        const responseClone = networkResponse.clone();
+                        caches.open(CACHE_NAME).then((cache) => {
+                            cache.put(event.request, responseClone);
+                        });
+                    }
+                    return networkResponse;
+                })
+                .catch(() => caches.match(event.request))
+        );
+        return;
+    }
+
+    // Cache-first for images and static media
     event.respondWith(
         caches.match(event.request).then((cachedResponse) => {
             if (cachedResponse) {
@@ -66,11 +99,6 @@ self.addEventListener('fetch', (event) => {
                     });
                 }
                 return networkResponse;
-            }).catch(() => {
-                // Return cached index.html for navigation requests offline
-                if (event.request.mode === 'navigate') {
-                    return caches.match('/index.html');
-                }
             });
         })
     );
@@ -101,18 +129,31 @@ self.addEventListener('push', (event) => {
     );
 });
 
-// Notification Click Event
+// Notification Click Event: focus existing window and jump directly to sender's chat
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
+    const data = event.notification.data || {};
+    const partnerId = data.sender_id || data.partnerId || data.partner_id || '';
+
     event.waitUntil(
-        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clientList) => {
             for (const client of clientList) {
-                if ('focus' in client) {
-                    return client.focus();
+                if (client.url && 'focus' in client) {
+                    await client.focus();
+                    if (partnerId && 'postMessage' in client) {
+                        client.postMessage({
+                            type: 'OPEN_CHAT',
+                            payload: { ...data, partnerId },
+                        });
+                    }
+                    return client;
                 }
             }
             if (self.clients.openWindow) {
-                return self.clients.openWindow('/');
+                const targetUrl = partnerId
+                    ? `./index.html?chat=${encodeURIComponent(partnerId)}`
+                    : './';
+                return self.clients.openWindow(targetUrl);
             }
         })
     );

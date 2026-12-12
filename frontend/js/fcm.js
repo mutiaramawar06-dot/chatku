@@ -26,8 +26,8 @@ export class FcmService {
 
             // Register token to backend server
             await ApiClient.post('/api/device-token', { fcm_token: token });
-            this.showLocalNotification('Simple Chat', {
-                body: 'Notifikasi aktif! Anda akan menerima pemberitahuan saat ada pesan atau foto baru masuk.',
+            this.showLocalNotification('SimpleChat', {
+                body: 'Notifikasi aktif! Klik notifikasi pesan masuk untuk langsung membuka obrolan.',
             });
             return true;
         } catch (err) {
@@ -59,17 +59,46 @@ export class FcmService {
         }
     }
 
-    static showLocalNotification(title, options = {}) {
+    /**
+     * Displays a desktop notification and opens the sender's chat when clicked.
+     */
+    static showLocalNotification(title, options = {}, onClick = null) {
         if ('Notification' in window && Notification.permission === 'granted') {
             try {
-                new Notification(title, {
-                    icon: '/icons/icon-192.png',
-                    badge: '/icons/icon-192.png',
+                const notification = new Notification(title, {
+                    icon: './icons/icon-192.png',
+                    badge: './icons/icon-192.png',
                     ...options,
                 });
+
+                notification.onclick = (event) => {
+                    if (event && typeof event.preventDefault === 'function') {
+                        event.preventDefault();
+                    }
+                    try {
+                        window.focus();
+                    } catch {
+                        // Ignore focus restrictions in non-browser/test environments
+                    }
+                    if (typeof notification.close === 'function') {
+                        notification.close();
+                    }
+
+                    const payload = options.data || {};
+                    if (typeof onClick === 'function') {
+                        onClick(payload);
+                    } else if (payload.partnerId || payload.sender_id) {
+                        window.dispatchEvent(
+                            new CustomEvent('notification:open-chat', { detail: payload })
+                        );
+                    }
+                };
+
+                return notification;
             } catch (err) {
                 console.warn('Notification error:', err);
             }
         }
+        return null;
     }
 }

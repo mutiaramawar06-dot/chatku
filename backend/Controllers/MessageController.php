@@ -111,7 +111,7 @@ class MessageController
 
         // Remote push notification trigger (FR-29)
         $previewText = $body !== '' ? $body : '[Foto]';
-        NotificationService::notifyNewMessage($receiver['id'], $currentUser['name'], $previewText);
+        NotificationService::notifyNewMessage($receiver['id'], $currentUser['name'], $previewText, $currentUser['id']);
 
         responseJson(
             data: $createdMessage,

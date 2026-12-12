@@ -12,8 +12,12 @@ class NotificationService
      * Send remote push notification via Firebase Cloud Messaging (FR-29).
      * If FCM service account or project is not configured, logs gracefully without failing message delivery.
      */
-    public static function notifyNewMessage(string $recipientUserId, string $senderName, string $messageSnippet): void
-    {
+    public static function notifyNewMessage(
+        string $recipientUserId,
+        string $senderName,
+        string $messageSnippet,
+        string $senderId = ''
+    ): void {
         $tokens = DeviceToken::getTokensForUser($recipientUserId);
         if (empty($tokens)) {
             return;
@@ -22,7 +26,7 @@ class NotificationService
         $serviceAccountFile = dirname(__DIR__) . '/firebase-service-account.json';
         if (!is_file($serviceAccountFile)) {
             // Log local simulated notification for evaluation
-            error_log(sprintf('[FCM Simulate] Sending notification to %d device(s) for user %s: "%s: %s"', count($tokens), $recipientUserId, $senderName, $messageSnippet));
+            error_log(sprintf('[FCM Simulate] Sending notification to %d device(s) for user %s from %s (%s): "%s"', count($tokens), $recipientUserId, $senderName, $senderId, $messageSnippet));
             return;
         }
 
@@ -49,6 +53,7 @@ class NotificationService
                             'body' => mb_substr($messageSnippet, 0, 100),
                         ],
                         'data' => [
+                            'sender_id' => $senderId,
                             'sender_name' => $senderName,
                             'click_action' => 'OPEN_CHAT',
                         ],
